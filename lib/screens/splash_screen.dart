@@ -12,37 +12,31 @@ class SplashScreen extends StatefulWidget {
 
 class _SplashScreenState extends State<SplashScreen>
     with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
-  late Animation<double> _fadeAnim;
-  late Animation<double> _scaleAnim;
+  late AnimationController _ctrl;
+  late Animation<double> _fade;
+  late Animation<Offset> _slide;
 
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1200),
-    );
-    _fadeAnim = Tween<double>(begin: 0, end: 1).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeIn),
-    );
-    _scaleAnim = Tween<double>(begin: 0.7, end: 1).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.elasticOut),
-    );
-    _controller.forward();
-    _navigate();
-  }
-
-  Future<void> _navigate() async {
-    await Future.delayed(const Duration(seconds: 2));
-    if (mounted) {
-      Navigator.pushReplacementNamed(context, AppRoutes.onboarding);
-    }
+    _ctrl = AnimationController(
+        vsync: this, duration: const Duration(milliseconds: 1000));
+    _fade = Tween<double>(begin: 0, end: 1)
+        .animate(CurvedAnimation(parent: _ctrl, curve: Curves.easeOut));
+    _slide = Tween<Offset>(
+            begin: const Offset(0, 0.15), end: Offset.zero)
+        .animate(CurvedAnimation(parent: _ctrl, curve: Curves.easeOut));
+    _ctrl.forward();
+    Future.delayed(const Duration(milliseconds: 2200), () {
+      if (mounted) {
+        Navigator.pushReplacementNamed(context, AppRoutes.onboarding);
+      }
+    });
   }
 
   @override
   void dispose() {
-    _controller.dispose();
+    _ctrl.dispose();
     super.dispose();
   }
 
@@ -53,84 +47,88 @@ class _SplashScreenState extends State<SplashScreen>
         decoration: const BoxDecoration(gradient: AppColors.splashGradient),
         child: Stack(
           children: [
-            // Decorative circles
+            // Decorative elements
             Positioned(
-              top: -60,
-              right: -60,
+              top: -80,
+              right: -80,
               child: Container(
-                width: 200,
-                height: 200,
+                width: 280,
+                height: 280,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: Colors.white.withOpacity(0.07),
+                  color: Colors.white.withOpacity(0.05),
                 ),
               ),
             ),
             Positioned(
-              bottom: -80,
-              left: -50,
+              bottom: -60,
+              left: -60,
               child: Container(
                 width: 240,
                 height: 240,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: Colors.white.withOpacity(0.06),
+                  color: Colors.white.withOpacity(0.04),
                 ),
               ),
             ),
-            // Orange accent blob
             Positioned(
-              top: MediaQuery.of(context).size.height * 0.6,
-              right: -40,
+              bottom: MediaQuery.of(context).size.height * 0.25,
+              right: -30,
               child: Container(
-                width: 160,
-                height: 160,
+                width: 140,
+                height: 140,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: AppColors.accent.withOpacity(0.3),
+                  color: AppColors.accent.withOpacity(0.2),
                 ),
               ),
             ),
             // Main content
             Center(
               child: FadeTransition(
-                opacity: _fadeAnim,
-                child: ScaleTransition(
-                  scale: _scaleAnim,
+                opacity: _fade,
+                child: SlideTransition(
+                  position: _slide,
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       // Logo
                       Container(
-                        width: 100,
-                        height: 100,
+                        width: 88,
+                        height: 88,
                         decoration: BoxDecoration(
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(24),
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.black.withOpacity(0.2),
-                              blurRadius: 20,
-                              offset: const Offset(0, 10),
+                              color: Colors.black.withOpacity(0.15),
+                              blurRadius: 30,
+                              offset: const Offset(0, 12),
                             ),
                           ],
                         ),
                         child: const Center(
                           child: Icon(
-                            Icons.local_hospital,
+                            Icons.favorite_rounded,
                             color: AppColors.primary,
-                            size: 52,
+                            size: 44,
                           ),
                         ),
                       ),
-                      const SizedBox(height: 24),
-                      Text("Doctor's Point", style: AppTextStyles.h1White),
+                      const SizedBox(height: 28),
+                      Text("Doctor's Point",
+                          style: AppTextStyles.h1White.copyWith(
+                            fontSize: 28,
+                            letterSpacing: -0.5,
+                          )),
                       const SizedBox(height: 8),
                       Text(
                         'Your Health, Our Priority',
                         style: AppTextStyles.captionWhite.copyWith(
                           fontSize: 14,
-                          letterSpacing: 1.2,
+                          letterSpacing: 0.5,
+                          color: Colors.white60,
                         ),
                       ),
                     ],
@@ -138,28 +136,30 @@ class _SplashScreenState extends State<SplashScreen>
                 ),
               ),
             ),
-            // Loading indicator at bottom
+            // Bottom loader
             Positioned(
-              bottom: 60,
+              bottom: 52,
               left: 0,
               right: 0,
               child: FadeTransition(
-                opacity: _fadeAnim,
-                child: const Column(
+                opacity: _fade,
+                child: Column(
                   children: [
                     SizedBox(
-                      width: 28,
-                      height: 28,
+                      width: 24,
+                      height: 24,
                       child: CircularProgressIndicator(
-                        color: Colors.white,
-                        strokeWidth: 2.5,
+                        color: Colors.white.withOpacity(0.6),
+                        strokeWidth: 2,
                       ),
                     ),
-                    SizedBox(height: 12),
+                    const SizedBox(height: 12),
                     Text(
                       'Loading...',
-                      style: TextStyle(color: Colors.white70, fontSize: 12),
-                      textAlign: TextAlign.center,
+                      style: AppTextStyles.caption.copyWith(
+                        color: Colors.white38,
+                        fontSize: 12,
+                      ),
                     ),
                   ],
                 ),

@@ -1,83 +1,181 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../constants/app_colors.dart';
 import '../constants/app_text_styles.dart';
 import '../constants/app_constants.dart';
 import '../models/models.dart';
 import 'package:intl/intl.dart';
 
-// ─── Custom Primary Button ───────────────────────────────────────────────────
-class CustomButton extends StatelessWidget {
+// ── Primary Button ────────────────────────────────────────────────────────────
+class PrimaryButton extends StatelessWidget {
   final String label;
   final VoidCallback onTap;
-  final bool isOutlined;
   final bool isLoading;
   final double? width;
   final double height;
+  final Widget? leading;
   final Color? color;
-  final Widget? icon;
 
-  const CustomButton({
+  const PrimaryButton({
     super.key,
     required this.label,
     required this.onTap,
-    this.isOutlined = false,
     this.isLoading = false,
     this.width,
     this.height = AppDimensions.buttonHeight,
+    this.leading,
     this.color,
-    this.icon,
   });
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: isLoading ? null : onTap,
-      child: Container(
-        width: width ?? double.infinity,
-        height: height,
-        decoration: BoxDecoration(
-          gradient: isOutlined ? null : AppColors.primaryGradient,
-          borderRadius: BorderRadius.circular(AppDimensions.radiusMD),
-          border: isOutlined
-              ? Border.all(color: AppColors.primary, width: 1.5)
-              : null,
-          boxShadow: isOutlined
-              ? null
-              : [
-                  BoxShadow(
-                    color: AppColors.primary.withOpacity(0.35),
-                    blurRadius: 12,
-                    offset: const Offset(0, 6),
-                  ),
-                ],
+    return SizedBox(
+      width: width ?? double.infinity,
+      height: height,
+      child: ElevatedButton(
+        onPressed: isLoading ? null : () {
+          HapticFeedback.lightImpact();
+          onTap();
+        },
+        style: ElevatedButton.styleFrom(
+          backgroundColor: color ?? AppColors.primary,
+          foregroundColor: Colors.white,
+          elevation: 0,
+          shadowColor: Colors.transparent,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
         ),
-        child: Center(
-          child: isLoading
-              ? const SizedBox(
-                  width: 22,
-                  height: 22,
-                  child: CircularProgressIndicator(
-                      color: Colors.white, strokeWidth: 2),
-                )
-              : Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (icon != null) ...[icon!, const SizedBox(width: 8)],
-                    Text(
-                      label,
-                      style: AppTextStyles.button.copyWith(
-                        color: isOutlined ? AppColors.primary : Colors.white,
-                      ),
-                    ),
-                  ],
+        child: isLoading
+            ? const SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(
+                  color: Colors.white,
+                  strokeWidth: 2.5,
                 ),
+              )
+            : Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (leading != null) ...[leading!, const SizedBox(width: 8)],
+                  Text(label, style: AppTextStyles.button),
+                ],
+              ),
+      ),
+    );
+  }
+}
+
+// Alias for backward compat
+class CustomButton extends PrimaryButton {
+  const CustomButton({
+    super.key,
+    required super.label,
+    required super.onTap,
+    bool isOutlined = false,
+    super.isLoading,
+    super.width,
+    super.height,
+    super.color,
+    Widget? icon,
+  }) : super(leading: icon);
+}
+
+// ── Secondary Button ──────────────────────────────────────────────────────────
+class SecondaryButton extends StatelessWidget {
+  final String label;
+  final VoidCallback onTap;
+  final double height;
+
+  const SecondaryButton({
+    super.key,
+    required this.label,
+    required this.onTap,
+    this.height = AppDimensions.buttonHeight,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: double.infinity,
+      height: height,
+      child: OutlinedButton(
+        onPressed: onTap,
+        child: Text(
+          label,
+          style: AppTextStyles.button.copyWith(color: AppColors.primary),
         ),
       ),
     );
   }
 }
 
-// ─── Custom TextField ────────────────────────────────────────────────────────
+// ── Text Field ────────────────────────────────────────────────────────────────
+class AppTextField extends StatelessWidget {
+  final String hint;
+  final String? label;
+  final IconData? prefixIcon;
+  final Widget? suffixWidget;
+  final bool obscureText;
+  final TextEditingController? controller;
+  final TextInputType keyboardType;
+  final VoidCallback? onSuffixTap;
+  final String? Function(String?)? validator;
+  final int maxLines;
+
+  const AppTextField({
+    super.key,
+    required this.hint,
+    this.label,
+    this.prefixIcon,
+    this.suffixWidget,
+    this.obscureText = false,
+    this.controller,
+    this.keyboardType = TextInputType.text,
+    this.onSuffixTap,
+    this.validator,
+    this.maxLines = 1,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (label != null) ...[
+          Text(label!, style: AppTextStyles.labelMd),
+          const SizedBox(height: 8),
+        ],
+        TextFormField(
+          controller: controller,
+          obscureText: obscureText,
+          keyboardType: keyboardType,
+          validator: validator,
+          maxLines: maxLines,
+          style: AppTextStyles.bodyLg.copyWith(
+            color: AppColors.textPrimary,
+            fontSize: 15,
+          ),
+          decoration: InputDecoration(
+            hintText: hint,
+            prefixIcon: prefixIcon != null
+                ? Icon(prefixIcon, color: AppColors.textTertiary, size: 20)
+                : null,
+            suffix: suffixWidget != null
+                ? GestureDetector(
+                    onTap: onSuffixTap,
+                    child: suffixWidget,
+                  )
+                : null,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+// Alias
 class CustomTextField extends StatelessWidget {
   final String hint;
   final IconData? prefixIcon;
@@ -102,85 +200,84 @@ class CustomTextField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return TextFormField(
-      controller: controller,
+    return AppTextField(
+      hint: hint,
+      prefixIcon: prefixIcon,
+      suffixWidget: suffixIcon != null
+          ? Icon(suffixIcon, color: AppColors.textTertiary, size: 20)
+          : null,
       obscureText: obscureText,
+      controller: controller,
       keyboardType: keyboardType,
+      onSuffixTap: onSuffixTap,
       validator: validator,
-      style: AppTextStyles.bodyLarge,
-      decoration: InputDecoration(
-        hintText: hint,
-        prefixIcon: prefixIcon != null
-            ? Icon(prefixIcon, color: AppColors.textHint, size: 20)
-            : null,
-        suffixIcon: suffixIcon != null
-            ? GestureDetector(
-                onTap: onSuffixTap,
-                child: Icon(suffixIcon, color: AppColors.textHint, size: 20),
-              )
-            : null,
-      ),
     );
   }
 }
 
-// ─── Doctor Card ─────────────────────────────────────────────────────────────
+// ── Doctor Card ───────────────────────────────────────────────────────────────
 class DoctorCard extends StatelessWidget {
   final Doctor doctor;
   final VoidCallback onTap;
-  final bool isHorizontal;
 
   const DoctorCard({
     super.key,
     required this.doctor,
     required this.onTap,
-    this.isHorizontal = false,
   });
 
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: onTap,
+      onTap: () {
+        HapticFeedback.selectionClick();
+        onTap();
+      },
       child: Container(
-        margin: const EdgeInsets.only(bottom: 14),
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: AppColors.cardBackground,
           borderRadius: BorderRadius.circular(AppDimensions.radiusLG),
+          border: Border.all(color: AppColors.border),
           boxShadow: [
             BoxShadow(
-              color: AppColors.shadow,
-              blurRadius: 12,
-              offset: const Offset(0, 4),
+              color: AppColors.shadowSm,
+              blurRadius: 8,
+              offset: const Offset(0, 2),
             ),
           ],
         ),
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Row(
-            children: [
-              _buildAvatar(),
-              const SizedBox(width: 12),
-              Expanded(child: _buildInfo()),
-              _buildActions(context),
-            ],
-          ),
+        child: Row(
+          children: [
+            _buildAvatar(),
+            const SizedBox(width: 14),
+            Expanded(child: _buildInfo()),
+            _buildBookBtn(),
+          ],
         ),
       ),
     );
   }
 
   Widget _buildAvatar() {
+    final colors = AppColors.categoryIconColors;
+    final idx = doctor.id.hashCode % colors.length;
     return Container(
-      width: AppDimensions.avatarLG,
-      height: AppDimensions.avatarLG,
+      width: 60,
+      height: 60,
       decoration: BoxDecoration(
-        gradient: AppColors.primaryGradient,
+        color: colors[idx].withOpacity(0.12),
         borderRadius: BorderRadius.circular(AppDimensions.radiusMD),
       ),
       child: Center(
         child: Text(
           doctor.name.split(' ').last[0],
-          style: AppTextStyles.h2White,
+          style: TextStyle(
+            fontSize: 22,
+            fontWeight: FontWeight.w700,
+            color: colors[idx],
+          ),
         ),
       ),
     );
@@ -190,75 +287,88 @@ class DoctorCard extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(doctor.name, style: AppTextStyles.h4, maxLines: 1, overflow: TextOverflow.ellipsis),
+        Text(
+          doctor.name,
+          style: AppTextStyles.h5,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
         const SizedBox(height: 2),
-        Text(doctor.specialty, style: AppTextStyles.bodyMedium),
-        const SizedBox(height: 4),
+        Text(
+          doctor.specialty,
+          style: AppTextStyles.bodyMd.copyWith(
+            color: AppColors.primary,
+            fontSize: 12,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+        const SizedBox(height: 8),
         Row(
           children: [
-            const Icon(Icons.star, color: AppColors.accent, size: 14),
+            const Icon(Icons.star_rounded,
+                color: AppColors.accent, size: 14),
+            const SizedBox(width: 3),
+            Text(
+              '${doctor.rating}',
+              style: AppTextStyles.labelSm.copyWith(
+                color: AppColors.textPrimary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(width: 3),
+            Text(
+              '(${doctor.reviews})',
+              style: AppTextStyles.caption,
+            ),
+            const SizedBox(width: 8),
+            Container(
+              width: 3,
+              height: 3,
+              decoration: const BoxDecoration(
+                color: AppColors.textTertiary,
+                shape: BoxShape.circle,
+              ),
+            ),
+            const SizedBox(width: 8),
+            const Icon(Icons.location_on_outlined,
+                size: 12, color: AppColors.textTertiary),
             const SizedBox(width: 2),
-            Text('${doctor.rating}', style: AppTextStyles.label),
-            const SizedBox(width: 6),
             Expanded(
               child: Text(
-                '• ${doctor.location}',
-                style: AppTextStyles.bodySmall,
+                doctor.location,
+                style: AppTextStyles.caption,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
             ),
           ],
         ),
-        const SizedBox(height: 6),
-        Row(
-          children: [
-            _statChip('${doctor.experience} Years'),
-            const SizedBox(width: 6),
-            _statChip(doctor.patients),
-          ],
-        ),
       ],
     );
   }
 
-  Widget _statChip(String label) {
+  Widget _buildBookBtn() {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceLight,
-        borderRadius: BorderRadius.circular(6),
+      margin: const EdgeInsets.only(left: 8),
+      child: Column(
+        children: [
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: AppColors.primarySurface,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: const Icon(Icons.calendar_today_rounded,
+                color: AppColors.primary, size: 16),
+          ),
+        ],
       ),
-      child: Text(label, style: AppTextStyles.caption.copyWith(color: AppColors.primary, fontWeight: FontWeight.w600)),
-    );
-  }
-
-  Widget _buildActions(BuildContext context) {
-    return Column(
-      children: [
-        Container(
-          padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            color: AppColors.surfaceLight,
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: const Icon(Icons.favorite_border, color: AppColors.primary, size: 18),
-        ),
-        const SizedBox(height: 8),
-        Container(
-          padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            color: AppColors.primary,
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: const Icon(Icons.calendar_today, color: Colors.white, size: 18),
-        ),
-      ],
     );
   }
 }
 
-// ─── Appointment Card ─────────────────────────────────────────────────────────
+// ── Appointment Card ──────────────────────────────────────────────────────────
 class AppointmentCard extends StatelessWidget {
   final Appointment appointment;
   final VoidCallback? onCancel;
@@ -271,136 +381,255 @@ class AppointmentCard extends StatelessWidget {
     this.onReschedule,
   });
 
+  Color get _statusColor {
+    switch (appointment.status) {
+      case AppointmentStatus.upcoming:
+        return AppColors.primary;
+      case AppointmentStatus.completed:
+        return AppColors.success;
+      case AppointmentStatus.cancelled:
+        return AppColors.error;
+      case AppointmentStatus.rescheduled:
+        return AppColors.warning;
+    }
+  }
+
+  String get _statusLabel {
+    switch (appointment.status) {
+      case AppointmentStatus.upcoming:
+        return 'Upcoming';
+      case AppointmentStatus.completed:
+        return 'Completed';
+      case AppointmentStatus.cancelled:
+        return 'Cancelled';
+      case AppointmentStatus.rescheduled:
+        return 'Rescheduled';
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final isUpcoming = appointment.status == AppointmentStatus.upcoming;
-    final isCancelled = appointment.status == AppointmentStatus.cancelled;
-
     return Container(
-      margin: const EdgeInsets.only(bottom: 14),
-      padding: const EdgeInsets.all(14),
+      margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
         color: AppColors.cardBackground,
         borderRadius: BorderRadius.circular(AppDimensions.radiusLG),
+        border: Border.all(color: AppColors.border),
         boxShadow: [
           BoxShadow(
-            color: AppColors.shadow,
-            blurRadius: 12,
-            offset: const Offset(0, 4),
+            color: AppColors.shadowSm,
+            blurRadius: 8,
+            offset: const Offset(0, 2),
           ),
         ],
       ),
       child: Column(
         children: [
-          Row(
-            children: [
-              Text('Date', style: AppTextStyles.caption),
-              const Spacer(),
-              Text('Time', style: AppTextStyles.caption),
-              const Spacer(),
-              Text('Doctor', style: AppTextStyles.caption),
-            ],
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: AppColors.primarySurface,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Center(
+                    child: Text(
+                      appointment.doctor.name.split(' ').last[0],
+                      style: AppTextStyles.h4.copyWith(
+                          color: AppColors.primary),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(appointment.doctor.name,
+                          style: AppTextStyles.h5),
+                      const SizedBox(height: 2),
+                      Text(
+                        appointment.doctor.specialty,
+                        style: AppTextStyles.bodySm.copyWith(
+                          color: AppColors.primary,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: _statusColor.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    _statusLabel,
+                    style: AppTextStyles.labelSm.copyWith(
+                      color: _statusColor,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: 4),
-          Row(
-            children: [
-              Text(
-                DateFormat('dd MMMM yyyy').format(appointment.date),
-                style: AppTextStyles.label,
-              ),
-              const Spacer(),
-              Text(appointment.time, style: AppTextStyles.label),
-              const Spacer(),
-              Text(
-                appointment.doctor.name.replaceAll('Dr. ', ''),
-                style: AppTextStyles.label,
-              ),
-            ],
+          Container(
+            height: 1,
+            color: AppColors.divider,
           ),
-          const Divider(height: 16, color: AppColors.divider),
-          Row(
-            children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+          Padding(
+            padding:
+                const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: Row(
+              children: [
+                _InfoChip(
+                  icon: Icons.calendar_today_outlined,
+                  label: DateFormat('MMM dd, yyyy')
+                      .format(appointment.date),
+                ),
+                const SizedBox(width: 16),
+                _InfoChip(
+                  icon: Icons.access_time_rounded,
+                  label: appointment.time,
+                ),
+                const SizedBox(width: 16),
+                _InfoChip(
+                  icon: Icons.location_on_outlined,
+                  label: appointment.location,
+                  flex: true,
+                ),
+              ],
+            ),
+          ),
+          if (appointment.status == AppointmentStatus.upcoming) ...[
+            Container(height: 1, color: AppColors.divider),
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: Row(
                 children: [
-                  Text('Appointment Type', style: AppTextStyles.caption),
-                  Text(appointment.type, style: AppTextStyles.label),
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: onCancel,
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColors.error,
+                        side: BorderSide(
+                            color: AppColors.error.withOpacity(0.4)),
+                        minimumSize: const Size(0, 38),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                      child: Text('Cancel',
+                          style: AppTextStyles.buttonSm
+                              .copyWith(color: AppColors.error)),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: ElevatedButton(
+                      onPressed: onReschedule,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primary,
+                        minimumSize: const Size(0, 38),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                      child: Text('Reschedule',
+                          style: AppTextStyles.buttonSm),
+                    ),
+                  ),
                 ],
               ),
-              const Spacer(),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Place', style: AppTextStyles.caption),
-                  Text(appointment.location, style: AppTextStyles.label),
-                ],
-              ),
-              const Spacer(),
-              _statusButton(isUpcoming, isCancelled),
-            ],
-          ),
+            ),
+          ],
         ],
       ),
     );
   }
+}
 
-  Widget _statusButton(bool isUpcoming, bool isCancelled) {
-    if (isCancelled) {
-      return GestureDetector(
-        onTap: onReschedule,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          decoration: BoxDecoration(
-            border: Border.all(color: AppColors.primary),
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Text('Reschedule', style: AppTextStyles.caption.copyWith(color: AppColors.primary)),
-        ),
+class _InfoChip extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final bool flex;
+
+  const _InfoChip(
+      {required this.icon, required this.label, this.flex = false});
+
+  Widget _content() => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 12, color: AppColors.textTertiary),
+          const SizedBox(width: 4),
+          flex
+              ? Flexible(
+                  child: Text(label,
+                      style: AppTextStyles.caption,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis))
+              : Text(label, style: AppTextStyles.caption),
+        ],
       );
-    }
-    if (isUpcoming) {
-      return GestureDetector(
-        onTap: onCancel,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          decoration: BoxDecoration(
-            color: AppColors.error,
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Text('Cancel', style: AppTextStyles.caption.copyWith(color: Colors.white)),
-        ),
-      );
-    }
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: AppColors.success.withOpacity(0.1),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Text('Done', style: AppTextStyles.caption.copyWith(color: AppColors.success)),
-    );
+
+  @override
+  Widget build(BuildContext context) {
+    return flex ? Expanded(child: _content()) : _content();
   }
 }
 
-// ─── Section Header ───────────────────────────────────────────────────────────
+// ── Section Header ────────────────────────────────────────────────────────────
 class SectionHeader extends StatelessWidget {
   final String title;
   final VoidCallback? onSeeAll;
+  final String? subtitle;
 
-  const SectionHeader({super.key, required this.title, this.onSeeAll});
+  const SectionHeader({
+    super.key,
+    required this.title,
+    this.onSeeAll,
+    this.subtitle,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        Text(title, style: AppTextStyles.h4),
-        const Spacer(),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: AppTextStyles.h4),
+              if (subtitle != null)
+                Text(subtitle!, style: AppTextStyles.bodyMd),
+            ],
+          ),
+        ),
         if (onSeeAll != null)
           GestureDetector(
             onTap: onSeeAll,
-            child: Text(
-              'See All',
-              style: AppTextStyles.bodySmall.copyWith(color: AppColors.primary),
+            child: Container(
+              padding: const EdgeInsets.symmetric(
+                  horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(
+                color: AppColors.primarySurface,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                'See All',
+                style: AppTextStyles.labelSm.copyWith(
+                  color: AppColors.primary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
             ),
           ),
       ],
@@ -408,61 +637,76 @@ class SectionHeader extends StatelessWidget {
   }
 }
 
-// ─── Rating Stars ─────────────────────────────────────────────────────────────
+// ── Rating Stars ──────────────────────────────────────────────────────────────
 class RatingStars extends StatelessWidget {
   final double rating;
   final double size;
 
-  const RatingStars({super.key, required this.rating, this.size = 16});
+  const RatingStars({super.key, required this.rating, this.size = 14});
 
   @override
   Widget build(BuildContext context) {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: List.generate(5, (i) {
-        return Icon(
-          i < rating.floor() ? Icons.star : Icons.star_border,
-          color: AppColors.accent,
-          size: size,
-        );
+        if (i < rating.floor()) {
+          return Icon(Icons.star_rounded,
+              color: AppColors.accent, size: size);
+        } else if (i < rating) {
+          return Icon(Icons.star_half_rounded,
+              color: AppColors.accent, size: size);
+        }
+        return Icon(Icons.star_outline_rounded,
+            color: AppColors.textHint, size: size);
       }),
     );
   }
 }
 
-// ─── Gradient AppBar ──────────────────────────────────────────────────────────
-class GradientAppBar extends StatelessWidget implements PreferredSizeWidget {
-  final String title;
-  final bool showBack;
-  final List<Widget>? actions;
+// ── Avatar Widget ─────────────────────────────────────────────────────────────
+class AppAvatar extends StatelessWidget {
+  final String name;
+  final double size;
+  final Color? bgColor;
+  final Color? textColor;
+  final bool showBorder;
 
-  const GradientAppBar({
+  const AppAvatar({
     super.key,
-    required this.title,
-    this.showBack = false,
-    this.actions,
+    required this.name,
+    this.size = 44,
+    this.bgColor,
+    this.textColor,
+    this.showBorder = false,
   });
 
   @override
-  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
-
-  @override
   Widget build(BuildContext context) {
-    return AppBar(
-      title: Text(title, style: AppTextStyles.h3White),
-      centerTitle: true,
-      leading: showBack
-          ? IconButton(
-              icon: const Icon(Icons.arrow_back_ios, color: Colors.white),
-              onPressed: () => Navigator.pop(context),
-            )
-          : null,
-      actions: actions,
-      flexibleSpace: Container(
-        decoration: const BoxDecoration(gradient: AppColors.primaryGradient),
+    final idx = name.hashCode % AppColors.categoryIconColors.length;
+    final bg = bgColor ?? AppColors.categoryIconColors[idx].withOpacity(0.15);
+    final tc = textColor ?? AppColors.categoryIconColors[idx];
+    final initial = name.split(' ').last[0].toUpperCase();
+
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: bg,
+        shape: BoxShape.circle,
+        border: showBorder
+            ? Border.all(color: Colors.white, width: 2.5)
+            : null,
       ),
-      backgroundColor: Colors.transparent,
-      elevation: 0,
+      child: Center(
+        child: Text(
+          initial,
+          style: TextStyle(
+            fontSize: size * 0.38,
+            fontWeight: FontWeight.w700,
+            color: tc,
+          ),
+        ),
+      ),
     );
   }
 }

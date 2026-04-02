@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../constants/app_colors.dart';
 import '../constants/app_text_styles.dart';
 import '../constants/app_constants.dart';
@@ -7,6 +8,7 @@ import '../utils/mock_data.dart';
 import '../routes/app_routes.dart';
 import '../widgets/common_widgets.dart';
 import 'notifications_screen.dart';
+import 'categories_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -17,36 +19,56 @@ class HomeScreen extends StatelessWidget {
       backgroundColor: AppColors.background,
       body: CustomScrollView(
         slivers: [
-          _buildSliverAppBar(context),
+          _buildAppBar(context),
           SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                  horizontal: AppDimensions.paddingMD),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const SizedBox(height: 20),
-                  _buildSearchBar(context),
-                  const SizedBox(height: 24),
-                  _buildBanner(),
-                  const SizedBox(height: 24),
-                  SectionHeader(
-                    title: 'Categories',
-                    onSeeAll: () {},
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(height: 20),
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: AppDimensions.paddingMD),
+                  child: _buildSearchBar(context),
+                ),
+                const SizedBox(height: 20),
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: AppDimensions.paddingMD),
+                  child: _buildStatsBanner(context),
+                ),
+                const SizedBox(height: 24),
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: AppDimensions.paddingMD),
+                  child: SectionHeader(
+                    title: AppStrings.categories,
+                    onSeeAll: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) => const CategoriesScreen()),
+                    ),
                   ),
-                  const SizedBox(height: 14),
-                  _buildCategories(),
-                  const SizedBox(height: 24),
-                  SectionHeader(
-                    title: 'Available Doctors',
-                    onSeeAll: () =>
-                        Navigator.pushNamed(context, AppRoutes.doctorList),
+                ),
+                const SizedBox(height: 14),
+                _buildCategories(context),
+                const SizedBox(height: 24),
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: AppDimensions.paddingMD),
+                  child: SectionHeader(
+                    title: AppStrings.availableDoctors,
+                    onSeeAll: () => Navigator.pushNamed(
+                        context, AppRoutes.doctorList),
                   ),
-                  const SizedBox(height: 14),
-                  _buildDoctorList(context),
-                  const SizedBox(height: 90),
-                ],
-              ),
+                ),
+                const SizedBox(height: 14),
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: AppDimensions.paddingMD),
+                  child: _buildDoctorList(context),
+                ),
+                const SizedBox(height: 90),
+              ],
             ),
           ),
         ],
@@ -54,62 +76,73 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  SliverAppBar _buildSliverAppBar(BuildContext context) {
+  SliverAppBar _buildAppBar(BuildContext context) {
     return SliverAppBar(
-      backgroundColor: AppColors.primary,
-      expandedHeight: 150,
-      floating: false,
       pinned: true,
+      backgroundColor: AppColors.primary,
+      expandedHeight: 130,
+      // FIX: Use Builder so Scaffold.of finds the correct Scaffold (the one with drawer)
       leading: Builder(
-        builder: (ctx) => IconButton(
-          icon: Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.15),
-              borderRadius: BorderRadius.circular(10),
+        builder: (ctx) => Padding(
+          padding: const EdgeInsets.all(8),
+          child: GestureDetector(
+            onTap: () {
+              HapticFeedback.lightImpact();
+              Scaffold.of(ctx).openDrawer();
+            },
+            child: Container(
+              decoration: BoxDecoration(
+                color: Colors.white.withOpacity(0.18),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Icon(Icons.menu_rounded,
+                  color: Colors.white, size: 22),
             ),
-            child: const Icon(Icons.menu_rounded,
-                color: Colors.white, size: 20),
           ),
-          onPressed: () => Scaffold.of(ctx).openDrawer(),
         ),
       ),
       actions: [
-        GestureDetector(
-          onTap: () => Navigator.push(
-            context,
-            MaterialPageRoute(
-                builder: (_) => const NotificationsScreen()),
-          ),
-          child: Container(
-            margin: const EdgeInsets.only(right: 12),
-            width: 38,
-            height: 38,
-            decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.15),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                const Icon(Icons.notifications_outlined,
-                    color: Colors.white, size: 22),
-                Positioned(
-                  top: 6,
-                  right: 6,
-                  child: Container(
-                    width: 8,
-                    height: 8,
+        Padding(
+          padding: const EdgeInsets.only(right: 16),
+          child: Builder(
+            builder: (ctx) => GestureDetector(
+              onTap: () {
+                HapticFeedback.lightImpact();
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                      builder: (_) => const NotificationsScreen()),
+                );
+              },
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
                     decoration: BoxDecoration(
-                      color: AppColors.accent,
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                          color: AppColors.primary, width: 1.5),
+                      color: Colors.white.withOpacity(0.18),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Icon(Icons.notifications_outlined,
+                        color: Colors.white, size: 22),
+                  ),
+                  Positioned(
+                    top: 7,
+                    right: 7,
+                    child: Container(
+                      width: 9,
+                      height: 9,
+                      decoration: BoxDecoration(
+                        color: AppColors.accent,
+                        shape: BoxShape.circle,
+                        border:
+                            Border.all(color: AppColors.primary, width: 1.5),
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -118,53 +151,54 @@ class HomeScreen extends StatelessWidget {
         background: Container(
           decoration: const BoxDecoration(
             gradient: AppColors.primaryGradient,
-            borderRadius: BorderRadius.only(
-              bottomLeft: Radius.circular(28),
-              bottomRight: Radius.circular(28),
-            ),
           ),
           child: Stack(
             children: [
               Positioned(
-                right: -20,
-                top: -20,
+                right: -30,
+                top: -30,
                 child: Container(
-                  width: 130,
-                  height: 130,
+                  width: 180,
+                  height: 180,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: Colors.white.withOpacity(0.07),
+                    color: Colors.white.withOpacity(0.05),
                   ),
                 ),
               ),
               Positioned(
-                right: 20,
-                bottom: -10,
+                right: 40,
+                bottom: 0,
                 child: Container(
                   width: 90,
                   height: 90,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: AppColors.accent.withOpacity(0.2),
+                    color: AppColors.accent.withOpacity(0.15),
                   ),
                 ),
               ),
               SafeArea(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(56, 12, 56, 12),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Assalam o Alaikum 👋',
-                        style: AppTextStyles.captionWhite
-                            .copyWith(fontSize: 13),
-                      ),
-                      const SizedBox(height: 4),
-                      Text('Doctor Dhundein',
-                          style: AppTextStyles.h2White),
-                    ],
+                  padding: const EdgeInsets.fromLTRB(64, 0, 64, 18),
+                  child: Align(
+                    alignment: Alignment.bottomLeft,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Assalam o Alaikum 👋',
+                          style: AppTextStyles.captionWhite.copyWith(
+                            fontSize: 13,
+                            color: Colors.white70,
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text('Find Your Doctor',
+                            style: AppTextStyles.h2White),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -177,37 +211,45 @@ class HomeScreen extends StatelessWidget {
 
   Widget _buildSearchBar(BuildContext context) {
     return GestureDetector(
-      onTap: () => Navigator.pushNamed(context, AppRoutes.search),
+      onTap: () {
+        HapticFeedback.selectionClick();
+        Navigator.pushNamed(context, AppRoutes.search);
+      },
       child: Container(
         padding:
             const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         decoration: BoxDecoration(
           color: AppColors.cardBackground,
-          borderRadius: BorderRadius.circular(AppDimensions.radiusMD),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: AppColors.border),
           boxShadow: [
             BoxShadow(
-              color: AppColors.shadow,
-              blurRadius: 10,
-              offset: const Offset(0, 4),
+              color: AppColors.shadowSm,
+              blurRadius: 8,
+              offset: const Offset(0, 2),
             ),
           ],
         ),
         child: Row(
           children: [
             const Icon(Icons.search_rounded,
-                color: AppColors.textHint, size: 20),
+                color: AppColors.textTertiary, size: 20),
             const SizedBox(width: 10),
-            Text('Doctor ya specialty likein...',
-                style: AppTextStyles.bodyMedium),
+            Text(
+              'Search doctors, specialties...',
+              style: AppTextStyles.bodyMd
+                  .copyWith(color: AppColors.textTertiary),
+            ),
             const Spacer(),
             Container(
-              padding: const EdgeInsets.all(6),
+              width: 32,
+              height: 32,
               decoration: BoxDecoration(
-                color: AppColors.primary,
+                color: AppColors.primarySurface,
                 borderRadius: BorderRadius.circular(8),
               ),
               child: const Icon(Icons.tune_rounded,
-                  color: Colors.white, size: 16),
+                  color: AppColors.primary, size: 16),
             ),
           ],
         ),
@@ -215,16 +257,24 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildBanner() {
+  // FIX: Book Now navigates to DoctorListScreen (then user picks a doctor)
+  Widget _buildStatsBanner(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(AppDimensions.paddingMD),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [Color(0xFF1565C0), Color(0xFF1976D2)],
+          colors: [Color(0xFF1E3A8A), Color(0xFF2563EB)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        borderRadius: BorderRadius.circular(AppDimensions.radiusLG),
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.primary.withOpacity(0.25),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
       ),
       child: Row(
         children: [
@@ -232,79 +282,104 @@ class HomeScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Sehat Ka Khayal\nRakhein',
-                    style: AppTextStyles.h3White),
+                Text('Early Detection\nSaves Lives',
+                    style: AppTextStyles.h3White.copyWith(fontSize: 17)),
                 const SizedBox(height: 8),
-                Text('Aaj hi checkup book karein',
-                    style: AppTextStyles.captionWhite
-                        .copyWith(fontSize: 12)),
+                Text(
+                  'Book a checkup today',
+                  style: AppTextStyles.captionWhite
+                      .copyWith(color: Colors.white60),
+                ),
                 const SizedBox(height: 14),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 16, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: AppColors.accent,
-                    borderRadius: BorderRadius.circular(8),
+                GestureDetector(
+                  onTap: () {
+                    HapticFeedback.lightImpact();
+                    // Navigate to doctor list where user can book
+                    Navigator.pushNamed(context, AppRoutes.doctorList);
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 18, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: AppColors.accent,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text('Book Now',
+                        style: AppTextStyles.buttonSm),
                   ),
-                  child: Text('Book Now',
-                      style: AppTextStyles.label
-                          .copyWith(color: Colors.white)),
                 ),
               ],
             ),
           ),
-          const SizedBox(width: 12),
           Container(
             width: 80,
             height: 80,
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.15),
+              color: Colors.white.withOpacity(0.12),
               shape: BoxShape.circle,
             ),
             child: const Icon(Icons.medical_services_rounded,
-                color: Colors.white, size: 42),
+                color: Colors.white, size: 40),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildCategories() {
+  // FIX: Category taps navigate to DoctorListScreen filtered by specialty
+  Widget _buildCategories(BuildContext context) {
     final cats = MockData.categories;
+    final colors = AppColors.categoryColors;
+    final iconColors = AppColors.categoryIconColors;
+
     return SizedBox(
-      height: 90,
+      height: 96,
       child: ListView.builder(
         scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(
+            horizontal: AppDimensions.paddingMD),
         itemCount: cats.length,
         itemBuilder: (_, i) {
           final cat = cats[i];
-          return Container(
-            margin: const EdgeInsets.only(right: 12),
-            padding: const EdgeInsets.symmetric(
-                horizontal: 16, vertical: 10),
-            decoration: BoxDecoration(
-              color: AppColors.cardBackground,
-              borderRadius:
-                  BorderRadius.circular(AppDimensions.radiusMD),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.shadow,
-                  blurRadius: 8,
-                  offset: const Offset(0, 3),
+          final bg = colors[i % colors.length];
+          final ic = iconColors[i % iconColors.length];
+
+          return GestureDetector(
+            onTap: () {
+              HapticFeedback.selectionClick();
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) =>
+                      DoctorListBySpecialtyScreen(specialty: cat.name),
                 ),
-              ],
-            ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(cat.icon,
-                    style: const TextStyle(fontSize: 26)),
-                const SizedBox(height: 4),
-                Text(cat.name,
-                    style: AppTextStyles.caption
-                        .copyWith(color: AppColors.textPrimary),
-                    textAlign: TextAlign.center),
-              ],
+              );
+            },
+            child: Container(
+              margin: const EdgeInsets.only(right: 12),
+              padding: const EdgeInsets.symmetric(
+                  horizontal: 18, vertical: 12),
+              decoration: BoxDecoration(
+                color: bg,
+                borderRadius: BorderRadius.circular(14),
+                border:
+                    Border.all(color: ic.withOpacity(0.15), width: 1),
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(cat.icon,
+                      style: const TextStyle(fontSize: 26)),
+                  const SizedBox(height: 6),
+                  Text(
+                    cat.name.length > 10
+                        ? '${cat.name.substring(0, 9)}..'
+                        : cat.name,
+                    style: AppTextStyles.labelSm.copyWith(
+                        color: ic, fontWeight: FontWeight.w600),
+                  ),
+                ],
+              ),
             ),
           );
         },

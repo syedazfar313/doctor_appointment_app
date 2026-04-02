@@ -14,25 +14,26 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _phoneController = TextEditingController(text: '+000 7896 4567 345');
-  final _passwordController = TextEditingController();
-  bool _obscurePassword = true;
-  bool _isLoading = false;
+  final _phoneCtrl =
+      TextEditingController(text: '+92 300 1234567');
+  final _passCtrl = TextEditingController();
+  bool _obscure = true;
+  bool _loading = false;
+
+  void _login() async {
+    setState(() => _loading = true);
+    await Future.delayed(const Duration(seconds: 1));
+    if (mounted) {
+      setState(() => _loading = false);
+      Navigator.pushReplacementNamed(context, AppRoutes.main);
+    }
+  }
 
   @override
   void dispose() {
-    _phoneController.dispose();
-    _passwordController.dispose();
+    _phoneCtrl.dispose();
+    _passCtrl.dispose();
     super.dispose();
-  }
-
-  void _login() async {
-    setState(() => _isLoading = true);
-    await Future.delayed(const Duration(seconds: 1));
-    if (mounted) {
-      setState(() => _isLoading = false);
-      Navigator.pushReplacementNamed(context, AppRoutes.main);
-    }
   }
 
   @override
@@ -43,78 +44,7 @@ class _LoginScreenState extends State<LoginScreen> {
       body: SingleChildScrollView(
         child: Column(
           children: [
-            // Header
-            Container(
-              height: size.height * 0.32,
-              width: double.infinity,
-              decoration: const BoxDecoration(
-                gradient: AppColors.primaryGradient,
-                borderRadius: BorderRadius.only(
-                  bottomLeft: Radius.circular(40),
-                  bottomRight: Radius.circular(40),
-                ),
-              ),
-              child: Stack(
-                children: [
-                  // Decorative orange blob
-                  Positioned(
-                    right: -30,
-                    bottom: -20,
-                    child: Container(
-                      width: 130,
-                      height: 130,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: AppColors.accent.withOpacity(0.35),
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    left: -20,
-                    top: -20,
-                    child: Container(
-                      width: 100,
-                      height: 100,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: Colors.white.withOpacity(0.07),
-                      ),
-                    ),
-                  ),
-                  SafeArea(
-                    child: Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Container(
-                            width: 72,
-                            height: 72,
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(18),
-                            ),
-                            child: const Icon(
-                              Icons.local_hospital,
-                              color: AppColors.primary,
-                              size: 40,
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          Text("Doctor's Point", style: AppTextStyles.h2White),
-                          const SizedBox(height: 4),
-                          Text(
-                            'Sign in to your account',
-                            style: AppTextStyles.captionWhite
-                                .copyWith(fontSize: 13),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            // Form
+            _buildHeader(size),
             Padding(
               padding: const EdgeInsets.all(AppDimensions.paddingLG),
               child: Form(
@@ -122,87 +52,100 @@ class _LoginScreenState extends State<LoginScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const SizedBox(height: 8),
-                    Text(AppStrings.login,
-                        style: AppTextStyles.h2.copyWith(fontSize: 24)),
                     const SizedBox(height: 4),
-                    Text('Welcome back! Please enter your details.',
-                        style: AppTextStyles.bodyMedium),
-                    const SizedBox(height: 28),
-                    Text(AppStrings.phone, style: AppTextStyles.label),
-                    const SizedBox(height: 8),
-                    CustomTextField(
-                      hint: 'Enter phone number',
+                    Text('Welcome back 👋', style: AppTextStyles.h2),
+                    const SizedBox(height: 6),
+                    Text('Sign in to continue to your account',
+                        style: AppTextStyles.bodyMd),
+                    const SizedBox(height: 32),
+                    AppTextField(
+                      hint: '+92 300 0000000',
+                      label: 'Phone Number',
                       prefixIcon: Icons.phone_outlined,
-                      controller: _phoneController,
+                      controller: _phoneCtrl,
                       keyboardType: TextInputType.phone,
                     ),
-                    const SizedBox(height: 18),
-                    Text(AppStrings.password, style: AppTextStyles.label),
-                    const SizedBox(height: 8),
-                    CustomTextField(
+                    const SizedBox(height: 16),
+                    AppTextField(
                       hint: '••••••••',
-                      prefixIcon: Icons.lock_outline,
-                      suffixIcon: _obscurePassword
-                          ? Icons.visibility_off_outlined
-                          : Icons.visibility_outlined,
-                      obscureText: _obscurePassword,
-                      controller: _passwordController,
+                      label: 'Password',
+                      prefixIcon: Icons.lock_outline_rounded,
+                      suffixWidget: Icon(
+                        _obscure
+                            ? Icons.visibility_off_outlined
+                            : Icons.visibility_outlined,
+                        size: 20,
+                        color: AppColors.textTertiary,
+                      ),
+                      obscureText: _obscure,
+                      controller: _passCtrl,
                       onSuffixTap: () =>
-                          setState(() => _obscurePassword = !_obscurePassword),
+                          setState(() => _obscure = !_obscure),
                     ),
                     const SizedBox(height: 12),
                     Align(
                       alignment: Alignment.centerRight,
                       child: Text(
-                        AppStrings.forgotPassword,
-                        style: AppTextStyles.bodySmall
-                            .copyWith(color: AppColors.primary),
+                        'Forgot Password?',
+                        style: AppTextStyles.labelMd.copyWith(
+                          color: AppColors.primary,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 28),
-                    CustomButton(label: AppStrings.login, onTap: _login, isLoading: _isLoading),
+                    PrimaryButton(
+                      label: 'Sign In',
+                      onTap: _login,
+                      isLoading: _loading,
+                    ),
                     const SizedBox(height: 24),
                     Row(
                       children: [
                         const Expanded(
-                            child:
-                                Divider(color: AppColors.divider, thickness: 1)),
+                            child: Divider(color: AppColors.border)),
                         Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                          child: Text('Or continue with',
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 16),
+                          child: Text('or continue with',
                               style: AppTextStyles.caption),
                         ),
                         const Expanded(
-                            child:
-                                Divider(color: AppColors.divider, thickness: 1)),
+                            child: Divider(color: AppColors.border)),
                       ],
                     ),
                     const SizedBox(height: 20),
                     Row(
                       children: [
-                        Expanded(child: _socialBtn('Google', Icons.g_mobiledata)),
+                        Expanded(
+                            child: _SocialBtn(
+                                label: 'Google',
+                                icon: Icons.g_mobiledata_rounded)),
                         const SizedBox(width: 12),
-                        Expanded(child: _socialBtn('Apple', Icons.apple)),
+                        Expanded(
+                            child: _SocialBtn(
+                                label: 'Apple',
+                                icon: Icons.apple_rounded)),
                       ],
                     ),
-                    const SizedBox(height: 28),
+                    const SizedBox(height: 32),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Text("Don't have an account? ",
-                            style: AppTextStyles.bodyMedium),
+                            style: AppTextStyles.bodyMd),
                         GestureDetector(
                           onTap: () => Navigator.pushNamed(
                               context, AppRoutes.signup),
                           child: Text(
-                            AppStrings.signup,
-                            style: AppTextStyles.label
-                                .copyWith(color: AppColors.primary),
+                            'Sign Up',
+                            style: AppTextStyles.labelMd.copyWith(
+                              color: AppColors.primary,
+                            ),
                           ),
                         ),
                       ],
                     ),
+                    const SizedBox(height: 24),
                   ],
                 ),
               ),
@@ -213,20 +156,111 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  Widget _socialBtn(String label, IconData icon) {
+  Widget _buildHeader(Size size) {
+    return Container(
+      height: size.height * 0.3,
+      width: double.infinity,
+      decoration: const BoxDecoration(
+        gradient: AppColors.primaryGradient,
+        borderRadius: BorderRadius.only(
+          bottomLeft: Radius.circular(36),
+          bottomRight: Radius.circular(36),
+        ),
+      ),
+      child: Stack(
+        children: [
+          Positioned(
+            right: -40,
+            bottom: -40,
+            child: Container(
+              width: 180,
+              height: 180,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: Colors.white.withOpacity(0.06),
+              ),
+            ),
+          ),
+          Positioned(
+            left: -20,
+            top: -20,
+            child: Container(
+              width: 120,
+              height: 120,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: Colors.white.withOpacity(0.05),
+              ),
+            ),
+          ),
+          Positioned(
+            right: 24,
+            bottom: 40,
+            child: Container(
+              width: 80,
+              height: 80,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: AppColors.accent.withOpacity(0.25),
+              ),
+            ),
+          ),
+          SafeArea(
+            child: Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Container(
+                    width: 64,
+                    height: 64,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(18),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.12),
+                          blurRadius: 20,
+                          offset: const Offset(0, 8),
+                        ),
+                      ],
+                    ),
+                    child: const Icon(Icons.favorite_rounded,
+                        color: AppColors.primary, size: 32),
+                  ),
+                  const SizedBox(height: 14),
+                  Text("Doctor's Point",
+                      style: AppTextStyles.h3White),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SocialBtn extends StatelessWidget {
+  final String label;
+  final IconData icon;
+
+  const _SocialBtn({required this.label, required this.icon});
+
+  @override
+  Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 14),
       decoration: BoxDecoration(
         color: AppColors.cardBackground,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: AppColors.border),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(icon, color: AppColors.textPrimary, size: 22),
+          Icon(icon, size: 22, color: AppColors.textPrimary),
           const SizedBox(width: 8),
-          Text(label, style: AppTextStyles.label),
+          Text(label, style: AppTextStyles.labelMd),
         ],
       ),
     );
