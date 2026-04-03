@@ -326,7 +326,6 @@ class _NotifTile extends StatelessWidget {
       case app_models.NotificationType.alert:
         return AppColors.error;
     }
-    return AppColors.primary;
   }
 
   IconData get _icon {
@@ -338,7 +337,6 @@ class _NotifTile extends StatelessWidget {
       case app_models.NotificationType.alert:
         return Icons.warning_rounded;
     }
-    return Icons.notifications_rounded;
   }
 
   @override
@@ -453,7 +451,6 @@ class _NotifDetailSheet extends StatelessWidget {
       case app_models.NotificationType.alert:
         return AppColors.error;
     }
-    return AppColors.primary;
   }
 
   IconData get _icon {
@@ -465,7 +462,6 @@ class _NotifDetailSheet extends StatelessWidget {
       case app_models.NotificationType.alert:
         return Icons.warning_rounded;
     }
-    return Icons.notifications_rounded;
   }
 
   @override

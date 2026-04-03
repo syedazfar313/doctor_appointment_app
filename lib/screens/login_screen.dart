@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 import '../constants/app_colors.dart';
 import '../constants/app_text_styles.dart';
-import '../constants/app_constants.dart';
 import '../routes/app_routes.dart';
-import '../widgets/common_widgets.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -14,11 +12,17 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _phoneCtrl =
-      TextEditingController(text: '+92 300 1234567');
+  final _emailCtrl = TextEditingController();
   final _passCtrl = TextEditingController();
   bool _obscure = true;
   bool _loading = false;
+
+  @override
+  void dispose() {
+    _emailCtrl.dispose();
+    _passCtrl.dispose();
+    super.dispose();
+  }
 
   void _login() async {
     setState(() => _loading = true);
@@ -30,206 +34,247 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   @override
-  void dispose() {
-    _phoneCtrl.dispose();
-    _passCtrl.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
     final size = MediaQuery.of(context).size;
+
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppColors.primary,
+      resizeToAvoidBottomInset: true,
       body: SingleChildScrollView(
-        child: Column(
-          children: [
-            _buildHeader(size),
-            Padding(
-              padding: const EdgeInsets.all(AppDimensions.paddingLG),
-              child: Form(
-                key: _formKey,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const SizedBox(height: 4),
-                    Text('Welcome back 👋', style: AppTextStyles.h2),
-                    const SizedBox(height: 6),
-                    Text('Sign in to continue to your account',
-                        style: AppTextStyles.bodyMd),
-                    const SizedBox(height: 32),
-                    AppTextField(
-                      hint: '+92 300 0000000',
-                      label: 'Phone Number',
-                      prefixIcon: Icons.phone_outlined,
-                      controller: _phoneCtrl,
-                      keyboardType: TextInputType.phone,
+        physics: const ClampingScrollPhysics(),
+        child: SizedBox(
+          height: size.height,
+          child: Stack(
+            children: [
+              // Blue background with blobs
+              _buildBackground(size),
+
+              // White form sheet at bottom
+              Positioned(
+                bottom: 0,
+                left: 0,
+                right: 0,
+                child: _buildFormSheet(context, size),
+              ),
+
+              // Back arrow
+              SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.only(left: 8, top: 4),
+                  child: IconButton(
+                    icon: const Icon(
+                      Icons.arrow_back_ios_new_rounded,
+                      color: Colors.white,
+                      size: 20,
                     ),
-                    const SizedBox(height: 16),
-                    AppTextField(
-                      hint: '••••••••',
-                      label: 'Password',
-                      prefixIcon: Icons.lock_outline_rounded,
-                      suffixWidget: Icon(
-                        _obscure
-                            ? Icons.visibility_off_outlined
-                            : Icons.visibility_outlined,
-                        size: 20,
-                        color: AppColors.textTertiary,
-                      ),
-                      obscureText: _obscure,
-                      controller: _passCtrl,
-                      onSuffixTap: () =>
-                          setState(() => _obscure = !_obscure),
-                    ),
-                    const SizedBox(height: 12),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: Text(
-                        'Forgot Password?',
-                        style: AppTextStyles.labelMd.copyWith(
-                          color: AppColors.primary,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 28),
-                    PrimaryButton(
-                      label: 'Sign In',
-                      onTap: _login,
-                      isLoading: _loading,
-                    ),
-                    const SizedBox(height: 24),
-                    Row(
-                      children: [
-                        const Expanded(
-                            child: Divider(color: AppColors.border)),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 16),
-                          child: Text('or continue with',
-                              style: AppTextStyles.caption),
-                        ),
-                        const Expanded(
-                            child: Divider(color: AppColors.border)),
-                      ],
-                    ),
-                    const SizedBox(height: 20),
-                    Row(
-                      children: [
-                        Expanded(
-                            child: _SocialBtn(
-                                label: 'Google',
-                                icon: Icons.g_mobiledata_rounded)),
-                        const SizedBox(width: 12),
-                        Expanded(
-                            child: _SocialBtn(
-                                label: 'Apple',
-                                icon: Icons.apple_rounded)),
-                      ],
-                    ),
-                    const SizedBox(height: 32),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text("Don't have an account? ",
-                            style: AppTextStyles.bodyMd),
-                        GestureDetector(
-                          onTap: () => Navigator.pushNamed(
-                              context, AppRoutes.signup),
-                          child: Text(
-                            'Sign Up',
-                            style: AppTextStyles.labelMd.copyWith(
-                              color: AppColors.primary,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 24),
-                  ],
+                    onPressed: () {
+                      if (Navigator.canPop(context)) {
+                        Navigator.pop(context);
+                      }
+                    },
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildHeader(Size size) {
-    return Container(
-      height: size.height * 0.3,
-      width: double.infinity,
-      decoration: const BoxDecoration(
-        gradient: AppColors.primaryGradient,
-        borderRadius: BorderRadius.only(
-          bottomLeft: Radius.circular(36),
-          bottomRight: Radius.circular(36),
-        ),
-      ),
+  Widget _buildBackground(Size size) {
+    return SizedBox(
+      width: size.width,
+      height: size.height * 0.52,
       child: Stack(
         children: [
-          Positioned(
-            right: -40,
-            bottom: -40,
-            child: Container(
-              width: 180,
-              height: 180,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: Colors.white.withOpacity(0.06),
+          // Base gradient
+          Container(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                colors: [Color(0xFF1565C0), Color(0xFF1E88E5)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
               ),
             ),
           ),
+
+          // Large dark blob top center
           Positioned(
-            left: -20,
-            top: -20,
-            child: Container(
-              width: 120,
-              height: 120,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: Colors.white.withOpacity(0.05),
+            top: -size.width * 0.22,
+            left: size.width * 0.15,
+            child: _Blob(
+              size: size.width * 0.72,
+              color: const Color(0xFF1253A4),
+            ),
+          ),
+
+          // Dark blob top right
+          Positioned(
+            top: size.height * 0.02,
+            right: -size.width * 0.08,
+            child: _Blob(
+              size: size.width * 0.38,
+              color: const Color(0xFF1253A4),
+            ),
+          ),
+
+          // Small blob left
+          Positioned(
+            top: size.height * 0.12,
+            left: size.width * 0.04,
+            child: _Blob(
+              size: size.width * 0.16,
+              color: const Color(0xFF0D47A1).withOpacity(0.85),
+            ),
+          ),
+
+          // Tiny blob center
+          Positioned(
+            top: size.height * 0.21,
+            left: size.width * 0.30,
+            child: _Blob(
+              size: size.width * 0.09,
+              color: const Color(0xFF1253A4).withOpacity(0.7),
+            ),
+          ),
+
+          // Welcome text
+          Positioned(
+            bottom: size.height * 0.08,
+            left: 28,
+            child: Text(
+              'Welcome\nBack',
+              style: AppTextStyles.h1White.copyWith(
+                fontSize: 34,
+                fontWeight: FontWeight.w700,
+                height: 1.2,
               ),
             ),
           ),
-          Positioned(
-            right: 24,
-            bottom: 40,
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFormSheet(BuildContext context, Size size) {
+    return Container(
+      width: size.width,
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.only(
+          topLeft: Radius.circular(36),
+          topRight: Radius.circular(36),
+        ),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Wave decoration at top of white sheet
+          ClipPath(
+            clipper: _WaveClipper(),
             child: Container(
-              width: 80,
-              height: 80,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: AppColors.accent.withOpacity(0.25),
-              ),
+              height: 38,
+              color: const Color(0xFF1E88E5).withOpacity(0.07),
             ),
           ),
-          SafeArea(
-            child: Center(
+
+          Padding(
+            padding: EdgeInsets.only(
+              left: 28,
+              right: 28,
+              top: 6,
+              bottom: MediaQuery.of(context).viewInsets.bottom + 28,
+            ),
+            child: Form(
+              key: _formKey,
               child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    width: 64,
-                    height: 64,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(18),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withOpacity(0.12),
-                          blurRadius: 20,
-                          offset: const Offset(0, 8),
-                        ),
-                      ],
-                    ),
-                    child: const Icon(Icons.favorite_rounded,
-                        color: AppColors.primary, size: 32),
+                  // Email
+                  _AuthField(
+                    controller: _emailCtrl,
+                    hint: 'water@gmail.com',
+                    prefixIcon: Icons.email_outlined,
+                    keyboardType: TextInputType.emailAddress,
+                    suffixIcon: Icons.check_rounded,
+                    suffixColor: AppColors.success,
                   ),
                   const SizedBox(height: 14),
-                  Text("Doctor's Point",
-                      style: AppTextStyles.h3White),
+
+                  // Password
+                  _AuthField(
+                    controller: _passCtrl,
+                    hint: 'Password',
+                    prefixIcon: Icons.lock_outline_rounded,
+                    obscureText: _obscure,
+                    suffixIcon: _obscure
+                        ? Icons.visibility_off_outlined
+                        : Icons.visibility_outlined,
+                    onSuffixTap: () =>
+                        setState(() => _obscure = !_obscure),
+                  ),
+                  const SizedBox(height: 8),
+
+                  // Forgot password
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: GestureDetector(
+                      onTap: () {},
+                      child: Text(
+                        'Forgot password?',
+                        style: TextStyle(
+                          color: AppColors.primary,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 22),
+
+                  // Log in button
+                  _PrimaryButton(
+                    label: 'Log in',
+                    isLoading: _loading,
+                    onTap: _login,
+                  ),
+                  const SizedBox(height: 18),
+
+                  // OR
+                  const _OrDivider(),
+                  const SizedBox(height: 18),
+
+                  // Facebook
+                  _FacebookButton(onTap: () {}),
+                  const SizedBox(height: 24),
+
+                  // Sign up link
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        "Don't have an account? ",
+                        style: TextStyle(
+                          color: Colors.grey.shade500,
+                          fontSize: 13,
+                        ),
+                      ),
+                      GestureDetector(
+                        onTap: () => Navigator.pushNamed(
+                            context, AppRoutes.signup),
+                        child: Text(
+                          'Sign up',
+                          style: TextStyle(
+                            color: AppColors.primary,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ],
               ),
             ),
@@ -240,28 +285,254 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 }
 
-class _SocialBtn extends StatelessWidget {
-  final String label;
-  final IconData icon;
+// ── Shared private widgets (only used in this file) ───────────────────────────
 
-  const _SocialBtn({required this.label, required this.icon});
+class _Blob extends StatelessWidget {
+  final double size;
+  final Color color;
+  const _Blob({required this.size, required this.color});
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 14),
+      width: size,
+      height: size,
+      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+    );
+  }
+}
+
+class _WaveClipper extends CustomClipper<Path> {
+  @override
+  Path getClip(Size size) {
+    final path = Path();
+    path.lineTo(0, size.height * 0.5);
+    path.quadraticBezierTo(
+        size.width * 0.25, size.height, size.width * 0.5, size.height * 0.5);
+    path.quadraticBezierTo(
+        size.width * 0.75, 0, size.width, size.height * 0.5);
+    path.lineTo(size.width, 0);
+    path.close();
+    return path;
+  }
+
+  @override
+  bool shouldReclip(_WaveClipper old) => false;
+}
+
+class _AuthField extends StatelessWidget {
+  final TextEditingController controller;
+  final String hint;
+  final IconData prefixIcon;
+  final IconData? suffixIcon;
+  final Color? suffixColor;
+  final bool obscureText;
+  final TextInputType keyboardType;
+  final VoidCallback? onSuffixTap;
+
+  const _AuthField({
+    required this.controller,
+    required this.hint,
+    required this.prefixIcon,
+    this.suffixIcon,
+    this.suffixColor,
+    this.obscureText = false,
+    this.keyboardType = TextInputType.text,
+    this.onSuffixTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 52,
       decoration: BoxDecoration(
-        color: AppColors.cardBackground,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.border),
+        color: const Color(0xFFF5F7FA),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFE8ECF0)),
       ),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(icon, size: 22, color: AppColors.textPrimary),
-          const SizedBox(width: 8),
-          Text(label, style: AppTextStyles.labelMd),
+          const SizedBox(width: 14),
+          Icon(prefixIcon, color: Colors.grey.shade400, size: 20),
+          const SizedBox(width: 10),
+          Expanded(
+            child: TextField(
+              controller: controller,
+              obscureText: obscureText,
+              keyboardType: keyboardType,
+              style: const TextStyle(
+                fontSize: 14,
+                color: Color(0xFF1A1F36),
+                fontWeight: FontWeight.w400,
+              ),
+              decoration: InputDecoration(
+                hintText: hint,
+                hintStyle: TextStyle(
+                  fontSize: 14,
+                  color: Colors.grey.shade400,
+                ),
+                border: InputBorder.none,
+                isDense: true,
+                contentPadding: EdgeInsets.zero,
+              ),
+            ),
+          ),
+          if (suffixIcon != null)
+            GestureDetector(
+              onTap: onSuffixTap,
+              child: Padding(
+                padding: const EdgeInsets.only(right: 14),
+                child: Icon(
+                  suffixIcon,
+                  color: suffixColor ?? Colors.grey.shade400,
+                  size: 20,
+                ),
+              ),
+            ),
         ],
+      ),
+    );
+  }
+}
+
+class _PrimaryButton extends StatelessWidget {
+  final String label;
+  final VoidCallback onTap;
+  final bool isLoading;
+
+  const _PrimaryButton({
+    required this.label,
+    required this.onTap,
+    this.isLoading = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: isLoading ? null : onTap,
+      child: Container(
+        width: double.infinity,
+        height: 52,
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            colors: [Color(0xFF1565C0), Color(0xFF1E88E5)],
+            begin: Alignment.centerLeft,
+            end: Alignment.centerRight,
+          ),
+          borderRadius: BorderRadius.circular(14),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFF1565C0).withOpacity(0.35),
+              blurRadius: 12,
+              offset: const Offset(0, 5),
+            ),
+          ],
+        ),
+        child: Center(
+          child: isLoading
+              ? const SizedBox(
+                  width: 22,
+                  height: 22,
+                  child: CircularProgressIndicator(
+                    color: Colors.white,
+                    strokeWidth: 2.5,
+                  ),
+                )
+              : Text(
+                  label,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 0.3,
+                  ),
+                ),
+        ),
+      ),
+    );
+  }
+}
+
+class _OrDivider extends StatelessWidget {
+  const _OrDivider();
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(child: Container(height: 1, color: Colors.grey.shade200)),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          child: Text(
+            'or',
+            style: TextStyle(
+              color: Colors.grey.shade400,
+              fontSize: 13,
+            ),
+          ),
+        ),
+        Expanded(child: Container(height: 1, color: Colors.grey.shade200)),
+      ],
+    );
+  }
+}
+
+class _FacebookButton extends StatelessWidget {
+  final VoidCallback onTap;
+  const _FacebookButton({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: double.infinity,
+        height: 52,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: Colors.grey.shade200),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.04),
+              blurRadius: 8,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              width: 24,
+              height: 24,
+              decoration: BoxDecoration(
+                color: const Color(0xFF1877F2),
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: const Center(
+                child: Text(
+                  'f',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                    height: 1,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            const Text(
+              'Continue with Facebook',
+              style: TextStyle(
+                color: Color(0xFF1A1F36),
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

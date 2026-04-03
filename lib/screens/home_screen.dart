@@ -15,64 +15,62 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: CustomScrollView(
-        slivers: [
-          _buildAppBar(context),
-          SliverToBoxAdapter(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const SizedBox(height: 20),
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: AppDimensions.paddingMD),
-                  child: _buildSearchBar(context),
-                ),
-                const SizedBox(height: 20),
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: AppDimensions.paddingMD),
-                  child: _buildStatsBanner(context),
-                ),
-                const SizedBox(height: 24),
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: AppDimensions.paddingMD),
-                  child: SectionHeader(
-                    title: AppStrings.categories,
-                    onSeeAll: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                          builder: (_) => const CategoriesScreen()),
-                    ),
+    // NO Scaffold here — MainScreen's Scaffold wraps everything
+    return CustomScrollView(
+      slivers: [
+        _buildAppBar(context),
+        SliverToBoxAdapter(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const SizedBox(height: 20),
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                    horizontal: AppDimensions.paddingMD),
+                child: _buildSearchBar(context),
+              ),
+              const SizedBox(height: 20),
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                    horizontal: AppDimensions.paddingMD),
+                child: _buildBanner(context),
+              ),
+              const SizedBox(height: 24),
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                    horizontal: AppDimensions.paddingMD),
+                child: SectionHeader(
+                  title: AppStrings.categories,
+                  onSeeAll: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (_) => const CategoriesScreen()),
                   ),
                 ),
-                const SizedBox(height: 14),
-                _buildCategories(context),
-                const SizedBox(height: 24),
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: AppDimensions.paddingMD),
-                  child: SectionHeader(
-                    title: AppStrings.availableDoctors,
-                    onSeeAll: () => Navigator.pushNamed(
-                        context, AppRoutes.doctorList),
-                  ),
+              ),
+              const SizedBox(height: 14),
+              _buildCategories(context),
+              const SizedBox(height: 24),
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                    horizontal: AppDimensions.paddingMD),
+                child: SectionHeader(
+                  title: AppStrings.availableDoctors,
+                  onSeeAll: () =>
+                      Navigator.pushNamed(context, AppRoutes.doctorList),
                 ),
-                const SizedBox(height: 14),
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: AppDimensions.paddingMD),
-                  child: _buildDoctorList(context),
-                ),
-                const SizedBox(height: 90),
-              ],
-            ),
+              ),
+              const SizedBox(height: 14),
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                    horizontal: AppDimensions.paddingMD),
+                child: _buildDoctorList(context),
+              ),
+              const SizedBox(height: 100),
+            ],
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
@@ -81,22 +79,26 @@ class HomeScreen extends StatelessWidget {
       pinned: true,
       backgroundColor: AppColors.primary,
       expandedHeight: 130,
-      // FIX: Use Builder so Scaffold.of finds the correct Scaffold (the one with drawer)
-      leading: Builder(
-        builder: (ctx) => Padding(
-          padding: const EdgeInsets.all(8),
-          child: GestureDetector(
-            onTap: () {
-              HapticFeedback.lightImpact();
-              Scaffold.of(ctx).openDrawer();
-            },
-            child: Container(
-              decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.18),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: const Icon(Icons.menu_rounded,
-                  color: Colors.white, size: 22),
+      automaticallyImplyLeading: false,
+      leading: Padding(
+        padding: const EdgeInsets.all(8),
+        child: GestureDetector(
+          onTap: () {
+            HapticFeedback.lightImpact();
+            // Directly open drawer via the root scaffold's context
+            // Since HomeScreen has NO Scaffold, this walks up to
+            // MainScreen's Scaffold which HAS the drawer
+            Scaffold.of(context).openDrawer();
+          },
+          child: Container(
+            decoration: BoxDecoration(
+              color: Colors.white.withOpacity(0.18),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const Icon(
+              Icons.menu_rounded,
+              color: Colors.white,
+              size: 22,
             ),
           ),
         ),
@@ -104,45 +106,46 @@ class HomeScreen extends StatelessWidget {
       actions: [
         Padding(
           padding: const EdgeInsets.only(right: 16),
-          child: Builder(
-            builder: (ctx) => GestureDetector(
-              onTap: () {
-                HapticFeedback.lightImpact();
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                      builder: (_) => const NotificationsScreen()),
-                );
-              },
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  Container(
-                    width: 40,
-                    height: 40,
+          child: GestureDetector(
+            onTap: () {
+              HapticFeedback.lightImpact();
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                    builder: (_) => const NotificationsScreen()),
+              );
+            },
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.18),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(
+                    Icons.notifications_outlined,
+                    color: Colors.white,
+                    size: 22,
+                  ),
+                ),
+                Positioned(
+                  top: 7,
+                  right: 7,
+                  child: Container(
+                    width: 9,
+                    height: 9,
                     decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.18),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: const Icon(Icons.notifications_outlined,
-                        color: Colors.white, size: 22),
-                  ),
-                  Positioned(
-                    top: 7,
-                    right: 7,
-                    child: Container(
-                      width: 9,
-                      height: 9,
-                      decoration: BoxDecoration(
-                        color: AppColors.accent,
-                        shape: BoxShape.circle,
-                        border:
-                            Border.all(color: AppColors.primary, width: 1.5),
-                      ),
+                      color: AppColors.accent,
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                          color: AppColors.primary, width: 1.5),
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),
@@ -195,8 +198,10 @@ class HomeScreen extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 3),
-                        Text('Find Your Doctor',
-                            style: AppTextStyles.h2White),
+                        Text(
+                          'Find Your Doctor',
+                          style: AppTextStyles.h2White,
+                        ),
                       ],
                     ),
                   ),
@@ -224,7 +229,7 @@ class HomeScreen extends StatelessWidget {
           border: Border.all(color: AppColors.border),
           boxShadow: [
             BoxShadow(
-              color: AppColors.shadowSm,
+              color: Colors.black.withOpacity(0.04),
               blurRadius: 8,
               offset: const Offset(0, 2),
             ),
@@ -257,8 +262,7 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  // FIX: Book Now navigates to DoctorListScreen (then user picks a doctor)
-  Widget _buildStatsBanner(BuildContext context) {
+  Widget _buildBanner(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -282,8 +286,10 @@ class HomeScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Early Detection\nSaves Lives',
-                    style: AppTextStyles.h3White.copyWith(fontSize: 17)),
+                Text(
+                  'Early Detection\nSaves Lives',
+                  style: AppTextStyles.h3White.copyWith(fontSize: 17),
+                ),
                 const SizedBox(height: 8),
                 Text(
                   'Book a checkup today',
@@ -294,7 +300,6 @@ class HomeScreen extends StatelessWidget {
                 GestureDetector(
                   onTap: () {
                     HapticFeedback.lightImpact();
-                    // Navigate to doctor list where user can book
                     Navigator.pushNamed(context, AppRoutes.doctorList);
                   },
                   child: Container(
@@ -304,8 +309,8 @@ class HomeScreen extends StatelessWidget {
                       color: AppColors.accent,
                       borderRadius: BorderRadius.circular(10),
                     ),
-                    child: Text('Book Now',
-                        style: AppTextStyles.buttonSm),
+                    child:
+                        Text('Book Now', style: AppTextStyles.buttonSm),
                   ),
                 ),
               ],
@@ -326,7 +331,6 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  // FIX: Category taps navigate to DoctorListScreen filtered by specialty
   Widget _buildCategories(BuildContext context) {
     final cats = MockData.categories;
     final colors = AppColors.categoryColors;

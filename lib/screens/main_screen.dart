@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 import '../constants/app_colors.dart';
 import '../constants/app_text_styles.dart';
 import '../routes/app_routes.dart';
-import '../widgets/app_drawer.dart'; // import the public AppDrawer
+import '../widgets/app_drawer.dart';
 import 'home_screen.dart';
 import 'doctor_list_screen.dart';
 import 'my_appointments_screen.dart';
@@ -22,21 +22,23 @@ class _MainScreenState extends State<MainScreen> {
   final GlobalKey<ScaffoldState> _scaffoldKey =
       GlobalKey<ScaffoldState>();
 
-  final List<Widget> _screens = const [
-    HomeScreen(),
-    DoctorListScreen(),
-    MyAppointmentsScreen(),
-    MessagesScreen(),
-  ];
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       key: _scaffoldKey,
-      drawer: AppDrawer(scaffoldKey: _scaffoldKey), // public name
+      backgroundColor: AppColors.background,
+      drawer: AppDrawer(scaffoldKey: _scaffoldKey),
+      // IndexedStack shows the current screen
+      // HomeScreen returns a CustomScrollView (no Scaffold inside)
+      // so Scaffold.of(context) always finds THIS Scaffold
       body: IndexedStack(
         index: _currentIndex,
-        children: _screens,
+        children: const [
+          HomeScreen(),
+          DoctorListScreen(),
+          MyAppointmentsScreen(),
+          MessagesScreen(),
+        ],
       ),
       bottomNavigationBar: _buildBottomNav(),
     );
