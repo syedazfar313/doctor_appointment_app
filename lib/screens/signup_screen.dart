@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
-import '../constants/app_colors.dart';
-import '../constants/app_text_styles.dart';
+import 'package:flutter/services.dart';
 import '../routes/app_routes.dart';
 
 class SignupScreen extends StatefulWidget {
@@ -10,37 +9,56 @@ class SignupScreen extends StatefulWidget {
   State<SignupScreen> createState() => _SignupScreenState();
 }
 
-class _SignupScreenState extends State<SignupScreen> {
-  final _formKey = GlobalKey<FormState>();
+class _SignupScreenState extends State<SignupScreen>
+    with SingleTickerProviderStateMixin {
   final _nameCtrl = TextEditingController();
   final _emailCtrl = TextEditingController();
   final _passCtrl = TextEditingController();
+  final _confirmPassCtrl = TextEditingController();
   bool _obscure = true;
-  bool _loading = false;
+  bool _obscureConfirm = true;
+
+  late AnimationController _animCtrl;
+  late Animation<double> _fadeAnim;
+  late Animation<Offset> _slideAnim;
+
+  @override
+  void initState() {
+    super.initState();
+    _animCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 600),
+    );
+    _fadeAnim =
+        CurvedAnimation(parent: _animCtrl, curve: Curves.easeOut);
+    _slideAnim = Tween<Offset>(
+      begin: const Offset(0, 0.08),
+      end: Offset.zero,
+    ).animate(CurvedAnimation(parent: _animCtrl, curve: Curves.easeOut));
+    _animCtrl.forward();
+  }
 
   @override
   void dispose() {
     _nameCtrl.dispose();
     _emailCtrl.dispose();
     _passCtrl.dispose();
+    _confirmPassCtrl.dispose();
+    _animCtrl.dispose();
     super.dispose();
-  }
-
-  void _signup() async {
-    setState(() => _loading = true);
-    await Future.delayed(const Duration(seconds: 1));
-    if (mounted) {
-      setState(() => _loading = false);
-      Navigator.pushReplacementNamed(context, AppRoutes.main);
-    }
   }
 
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.of(context).size;
 
+    SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness: Brightness.light,
+    ));
+
     return Scaffold(
-      backgroundColor: AppColors.primary,
+      backgroundColor: const Color(0xFF1565C0),
       resizeToAvoidBottomInset: true,
       body: SingleChildScrollView(
         physics: const ClampingScrollPhysics(),
@@ -48,21 +66,95 @@ class _SignupScreenState extends State<SignupScreen> {
           height: size.height,
           child: Stack(
             children: [
-              // Blue background with blobs
-              _buildBackground(size),
+              // Blue background — no title inside
+              _AuthBackground(
+                heightFraction: 0.50,
+                title: '',
+                size: size,
+              ),
 
-              // White form sheet at bottom
+              // White form sheet
               Positioned(
                 bottom: 0,
                 left: 0,
                 right: 0,
-                child: _buildFormSheet(context, size),
+                child: FadeTransition(
+                  opacity: _fadeAnim,
+                  child: SlideTransition(
+                    position: _slideAnim,
+                    child: _buildFormSheet(context, size),
+                  ),
+                ),
+              ),
+
+              // Logo + Title — fixed in SafeArea, always visible
+              SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 30),
+                  child: Column(
+                    children: [
+                      // Logo center
+                      Center(
+                        child: Container(
+                          width: 58,
+                          height: 58,
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(16),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withOpacity(0.15),
+                                blurRadius: 16,
+                                offset: const Offset(0, 6),
+                              ),
+                            ],
+                          ),
+                          child: const Center(
+                            child: Icon(
+                              Icons.favorite_rounded,
+                              color: Color(0xFF1565C0),
+                              size: 30,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      const Text(
+                        "Doctor's Point",
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 0.3,
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      // Title left aligned
+                      const Align(
+                        alignment: Alignment.centerLeft,
+                        child: Padding(
+                          padding: EdgeInsets.only(left: 28),
+                          child: Text(
+                            'Create\nAccount',
+                            style: TextStyle(
+                              fontSize: 28,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.white,
+                              height: 1.2,
+                              letterSpacing: -0.5,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
 
               // Back arrow
               SafeArea(
                 child: Padding(
-                  padding: const EdgeInsets.only(left: 8, top: 4),
+                  padding: const EdgeInsets.only(left: 6, top: 2),
                   child: IconButton(
                     icon: const Icon(
                       Icons.arrow_back_ios_new_rounded,
@@ -80,13 +172,233 @@ class _SignupScreenState extends State<SignupScreen> {
     );
   }
 
-  Widget _buildBackground(Size size) {
+  Widget _buildFormSheet(BuildContext context, Size size) {
+    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+
+    return Container(
+      width: size.width,
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.only(
+          topLeft: Radius.circular(36),
+          topRight: Radius.circular(36),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Color(0x14000000),
+            blurRadius: 30,
+            offset: Offset(0, -6),
+          ),
+        ],
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Wave accent strip
+          ClipPath(
+            clipper: _WaveClipper(),
+            child: Container(
+              height: 40,
+              color: const Color(0xFF1E88E5),
+            ),
+          ),
+
+          Padding(
+            padding: EdgeInsets.only(
+              left: 28,
+              right: 28,
+              top: 4,
+              bottom: bottomInset > 0 ? bottomInset + 16 : 32,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Name field
+                _AuthField(
+                  controller: _nameCtrl,
+                  hint: 'Name',
+                  prefixIcon: Icons.person_outline_rounded,
+                  keyboardType: TextInputType.name,
+                  textInputAction: TextInputAction.next,
+                ),
+                const SizedBox(height: 14),
+
+                // Email field
+                _AuthField(
+                  controller: _emailCtrl,
+                  hint: 'Email',
+                  prefixIcon: Icons.email_outlined,
+                  keyboardType: TextInputType.emailAddress,
+                  textInputAction: TextInputAction.next,
+                ),
+                const SizedBox(height: 14),
+
+                // Password field
+                _AuthField(
+                  controller: _passCtrl,
+                  hint: 'Password',
+                  prefixIcon: Icons.lock_outline_rounded,
+                  obscureText: _obscure,
+                  textInputAction: TextInputAction.next,
+                  suffixIcon: _obscure
+                      ? Icons.visibility_off_outlined
+                      : Icons.visibility_outlined,
+                  onSuffixTap: () =>
+                      setState(() => _obscure = !_obscure),
+                ),
+                const SizedBox(height: 14),
+
+                // Confirm Password field
+                _AuthField(
+                  controller: _confirmPassCtrl,
+                  hint: 'Confirm Password',
+                  prefixIcon: Icons.lock_outline_rounded,
+                  obscureText: _obscureConfirm,
+                  textInputAction: TextInputAction.done,
+                  suffixIcon: _obscureConfirm
+                      ? Icons.visibility_off_outlined
+                      : Icons.visibility_outlined,
+                  onSuffixTap: () =>
+                      setState(() => _obscureConfirm = !_obscureConfirm),
+                ),
+                const SizedBox(height: 26),
+
+                // Sign up button
+                _PrimaryButton(
+                  label: 'Sign up',
+                  onTap: () => Navigator.pushReplacementNamed(
+                      context, AppRoutes.main),
+                ),
+                const SizedBox(height: 20),
+
+                const _OrDivider(),
+                const SizedBox(height: 18),
+
+                // Social icon buttons — Facebook & Google
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    // Facebook icon
+                    GestureDetector(
+                      onTap: () => Navigator.pushReplacementNamed(
+                          context, AppRoutes.main),
+                      child: Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                              color: const Color(0xFFE8ECF0), width: 1),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.06),
+                              blurRadius: 8,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
+                        ),
+                        child: const Center(
+                          child: Text(
+                            'f',
+                            style: TextStyle(
+                              color: Color(0xFF1877F2),
+                              fontSize: 20,
+                              fontWeight: FontWeight.w800,
+                              height: 1.1,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+
+                    // Google icon
+                    GestureDetector(
+                      onTap: () => Navigator.pushReplacementNamed(
+                          context, AppRoutes.main),
+                      child: Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                              color: const Color(0xFFE8ECF0), width: 1),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.06),
+                              blurRadius: 8,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
+                        ),
+                        child: Center(
+                          child: SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CustomPaint(painter: _GoogleLogoPainter()),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 18),
+
+                // Already have account link
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Text(
+                      'Already have an account? ',
+                      style: TextStyle(color: Color(0xFFB0B7C3), fontSize: 13),
+                    ),
+                    GestureDetector(
+                      onTap: () => Navigator.pop(context),
+                      child: const Text(
+                        'Log in',
+                        style: TextStyle(
+                          color: Color(0xFF1565C0),
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// =============================================================================
+// SHARED PRIVATE WIDGETS
+// =============================================================================
+
+class _AuthBackground extends StatelessWidget {
+  final double heightFraction;
+  final String title;
+  final Size size;
+
+  const _AuthBackground({
+    required this.heightFraction,
+    required this.title,
+    required this.size,
+  });
+
+  @override
+  Widget build(BuildContext context) {
     return SizedBox(
       width: size.width,
-      height: size.height * 0.46,
+      height: size.height * heightFraction,
       child: Stack(
         children: [
-          // Base gradient
           Container(
             decoration: const BoxDecoration(
               gradient: LinearGradient(
@@ -96,172 +408,38 @@ class _SignupScreenState extends State<SignupScreen> {
               ),
             ),
           ),
-
-          // Large dark blob top center
           Positioned(
             top: -size.width * 0.22,
-            left: size.width * 0.15,
-            child: _Blob(
-              size: size.width * 0.72,
-              color: const Color(0xFF1253A4),
-            ),
+            left: size.width * 0.12,
+            child: _Blob(size: size.width * 0.75, color: const Color(0xFF1253A4)),
           ),
-
-          // Dark blob top right
           Positioned(
-            top: size.height * 0.02,
-            right: -size.width * 0.08,
-            child: _Blob(
-              size: size.width * 0.38,
-              color: const Color(0xFF1253A4),
-            ),
+            top: size.height * 0.015,
+            right: -size.width * 0.09,
+            child: _Blob(size: size.width * 0.40, color: const Color(0xFF1253A4)),
           ),
-
-          // Small blob left
           Positioned(
             top: size.height * 0.10,
             left: size.width * 0.04,
             child: _Blob(
-              size: size.width * 0.16,
+              size: size.width * 0.17,
               color: const Color(0xFF0D47A1).withOpacity(0.85),
             ),
           ),
-
-          // Tiny blob center
           Positioned(
             top: size.height * 0.18,
-            left: size.width * 0.30,
+            left: size.width * 0.28,
             child: _Blob(
-              size: size.width * 0.09,
+              size: size.width * 0.10,
               color: const Color(0xFF1253A4).withOpacity(0.7),
             ),
           ),
-
-          // Create Account title
           Positioned(
-            bottom: size.height * 0.06,
-            left: 28,
-            child: Text(
-              'Create\nAccount',
-              style: AppTextStyles.h1White.copyWith(
-                fontSize: 34,
-                fontWeight: FontWeight.w700,
-                height: 1.2,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildFormSheet(BuildContext context, Size size) {
-    return Container(
-      width: size.width,
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.only(
-          topLeft: Radius.circular(36),
-          topRight: Radius.circular(36),
-        ),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // Wave decoration
-          ClipPath(
-            clipper: _WaveClipper(),
-            child: Container(
-              height: 38,
-              color: const Color(0xFF1E88E5).withOpacity(0.07),
-            ),
-          ),
-
-          Padding(
-            padding: EdgeInsets.only(
-              left: 28,
-              right: 28,
-              top: 6,
-              bottom: MediaQuery.of(context).viewInsets.bottom + 28,
-            ),
-            child: Form(
-              key: _formKey,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  // Name
-                  _AuthField(
-                    controller: _nameCtrl,
-                    hint: 'Name',
-                    prefixIcon: Icons.person_outline_rounded,
-                  ),
-                  const SizedBox(height: 14),
-
-                  // Email
-                  _AuthField(
-                    controller: _emailCtrl,
-                    hint: 'Email',
-                    prefixIcon: Icons.email_outlined,
-                    keyboardType: TextInputType.emailAddress,
-                  ),
-                  const SizedBox(height: 14),
-
-                  // Password
-                  _AuthField(
-                    controller: _passCtrl,
-                    hint: 'Password',
-                    prefixIcon: Icons.lock_outline_rounded,
-                    obscureText: _obscure,
-                    suffixIcon: _obscure
-                        ? Icons.visibility_off_outlined
-                        : Icons.visibility_outlined,
-                    onSuffixTap: () =>
-                        setState(() => _obscure = !_obscure),
-                  ),
-                  const SizedBox(height: 24),
-
-                  // Sign up button
-                  _PrimaryButton(
-                    label: 'Sign up',
-                    isLoading: _loading,
-                    onTap: _signup,
-                  ),
-                  const SizedBox(height: 18),
-
-                  // OR
-                  const _OrDivider(),
-                  const SizedBox(height: 18),
-
-                  // Facebook
-                  _FacebookButton(onTap: () {}),
-                  const SizedBox(height: 24),
-
-                  // Login link
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        'Already have an account? ',
-                        style: TextStyle(
-                          color: Colors.grey.shade500,
-                          fontSize: 13,
-                        ),
-                      ),
-                      GestureDetector(
-                        onTap: () => Navigator.pop(context),
-                        child: Text(
-                          'Log in',
-                          style: TextStyle(
-                            color: AppColors.primary,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
+            top: size.height * 0.22,
+            right: size.width * 0.22,
+            child: _Blob(
+              size: size.width * 0.055,
+              color: Colors.white.withOpacity(0.10),
             ),
           ),
         ],
@@ -270,11 +448,10 @@ class _SignupScreenState extends State<SignupScreen> {
   }
 }
 
-// ── Shared private widgets (only used in this file) ───────────────────────────
-
 class _Blob extends StatelessWidget {
   final double size;
   final Color color;
+
   const _Blob({required this.size, required this.color});
 
   @override
@@ -282,10 +459,7 @@ class _Blob extends StatelessWidget {
     return Container(
       width: size,
       height: size,
-      decoration: BoxDecoration(
-        color: color,
-        shape: BoxShape.circle,
-      ),
+      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
     );
   }
 }
@@ -316,6 +490,7 @@ class _AuthField extends StatelessWidget {
   final Color? suffixColor;
   final bool obscureText;
   final TextInputType keyboardType;
+  final TextInputAction textInputAction;
   final VoidCallback? onSuffixTap;
 
   const _AuthField({
@@ -326,28 +501,31 @@ class _AuthField extends StatelessWidget {
     this.suffixColor,
     this.obscureText = false,
     this.keyboardType = TextInputType.text,
+    this.textInputAction = TextInputAction.next,
     this.onSuffixTap,
   });
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 52,
+      height: 54,
       decoration: BoxDecoration(
         color: const Color(0xFFF5F7FA),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE8ECF0)),
+        border: Border.all(color: const Color(0xFFE8ECF0), width: 1),
       ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          const SizedBox(width: 14),
-          Icon(prefixIcon, color: Colors.grey.shade400, size: 20),
-          const SizedBox(width: 10),
+          const SizedBox(width: 16),
+          Icon(prefixIcon, color: const Color(0xFFB0B7C3), size: 20),
+          const SizedBox(width: 12),
           Expanded(
             child: TextField(
               controller: controller,
               obscureText: obscureText,
               keyboardType: keyboardType,
+              textInputAction: textInputAction,
               style: const TextStyle(
                 fontSize: 14,
                 color: Color(0xFF1A1F36),
@@ -355,9 +533,9 @@ class _AuthField extends StatelessWidget {
               ),
               decoration: InputDecoration(
                 hintText: hint,
-                hintStyle: TextStyle(
+                hintStyle: const TextStyle(
                   fontSize: 14,
-                  color: Colors.grey.shade400,
+                  color: Color(0xFFB0B7C3),
                 ),
                 border: InputBorder.none,
                 isDense: true,
@@ -368,11 +546,12 @@ class _AuthField extends StatelessWidget {
           if (suffixIcon != null)
             GestureDetector(
               onTap: onSuffixTap,
+              behavior: HitTestBehavior.opaque,
               child: Padding(
-                padding: const EdgeInsets.only(right: 14),
+                padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Icon(
                   suffixIcon,
-                  color: suffixColor ?? Colors.grey.shade400,
+                  color: suffixColor ?? const Color(0xFFB0B7C3),
                   size: 20,
                 ),
               ),
@@ -386,21 +565,16 @@ class _AuthField extends StatelessWidget {
 class _PrimaryButton extends StatelessWidget {
   final String label;
   final VoidCallback onTap;
-  final bool isLoading;
 
-  const _PrimaryButton({
-    required this.label,
-    required this.onTap,
-    this.isLoading = false,
-  });
+  const _PrimaryButton({required this.label, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: isLoading ? null : onTap,
+      onTap: onTap,
       child: Container(
         width: double.infinity,
-        height: 52,
+        height: 54,
         decoration: BoxDecoration(
           gradient: const LinearGradient(
             colors: [Color(0xFF1565C0), Color(0xFF1E88E5)],
@@ -410,31 +584,63 @@ class _PrimaryButton extends StatelessWidget {
           borderRadius: BorderRadius.circular(14),
           boxShadow: [
             BoxShadow(
-              color: const Color(0xFF1565C0).withOpacity(0.35),
-              blurRadius: 12,
-              offset: const Offset(0, 5),
+              color: const Color(0xFF1565C0).withOpacity(0.38),
+              blurRadius: 16,
+              offset: const Offset(0, 6),
             ),
           ],
         ),
         child: Center(
-          child: isLoading
-              ? const SizedBox(
-                  width: 22,
-                  height: 22,
-                  child: CircularProgressIndicator(
-                    color: Colors.white,
-                    strokeWidth: 2.5,
-                  ),
-                )
-              : Text(
-                  label,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: 0.3,
-                  ),
-                ),
+          child: Text(
+            label,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 0.4,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _OutlineButton extends StatelessWidget {
+  final String label;
+  final VoidCallback onTap;
+
+  const _OutlineButton({required this.label, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: double.infinity,
+        height: 54,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: const Color(0xFFE8ECF0), width: 1.5),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.04),
+              blurRadius: 10,
+              offset: const Offset(0, 3),
+            ),
+          ],
+        ),
+        child: Center(
+          child: Text(
+            label,
+            style: const TextStyle(
+              color: Color(0xFF1565C0),
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 0.4,
+            ),
+          ),
         ),
       ),
     );
@@ -448,82 +654,50 @@ class _OrDivider extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Expanded(
-            child: Container(height: 1, color: Colors.grey.shade200)),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14),
+        Expanded(child: Container(height: 1, color: const Color(0xFFEEEEEE))),
+        const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 14),
           child: Text(
             'or',
             style: TextStyle(
-              color: Colors.grey.shade400,
+              color: Color(0xFFB0B7C3),
               fontSize: 13,
+              fontWeight: FontWeight.w500,
             ),
           ),
         ),
-        Expanded(
-            child: Container(height: 1, color: Colors.grey.shade200)),
+        Expanded(child: Container(height: 1, color: const Color(0xFFEEEEEE))),
       ],
     );
   }
 }
 
-class _FacebookButton extends StatelessWidget {
-  final VoidCallback onTap;
-  const _FacebookButton({required this.onTap});
-
+class _GoogleLogoPainter extends CustomPainter {
   @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: double.infinity,
-        height: 52,
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: Colors.grey.shade200),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.04),
-              blurRadius: 8,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              width: 24,
-              height: 24,
-              decoration: BoxDecoration(
-                color: const Color(0xFF1877F2),
-                borderRadius: BorderRadius.circular(6),
-              ),
-              child: const Center(
-                child: Text(
-                  'f',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w800,
-                    height: 1,
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: 10),
-            const Text(
-              'Continue with Facebook',
-              style: TextStyle(
-                color: Color(0xFF1A1F36),
-                fontSize: 14,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ],
-        ),
-      ),
+  void paint(Canvas canvas, Size size) {
+    final double cx = size.width / 2;
+    final double cy = size.height / 2;
+    final double r = size.width / 2;
+    final rect = Rect.fromCircle(center: Offset(cx, cy), radius: r);
+
+    canvas.drawArc(rect, 3.14159, 1.5708, true,
+        Paint()..color = const Color(0xFFEA4335));
+    canvas.drawArc(rect, 4.7124, 1.5708, true,
+        Paint()..color = const Color(0xFFFBBC05));
+    canvas.drawArc(rect, 0.0, 0.7854, true,
+        Paint()..color = const Color(0xFF34A853));
+    canvas.drawArc(rect, 0.7854, 2.3562, true,
+        Paint()..color = const Color(0xFF4285F4));
+
+    canvas.drawCircle(
+        Offset(cx, cy), r * 0.58, Paint()..color = Colors.white);
+
+    canvas.drawRect(
+      Rect.fromLTWH(cx, cy - r * 0.20, r * 1.02, r * 0.40),
+      Paint()..color = const Color(0xFF4285F4),
     );
   }
+
+  @override
+  bool shouldRepaint(_GoogleLogoPainter old) => false;
 }

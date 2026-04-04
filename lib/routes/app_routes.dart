@@ -17,6 +17,7 @@ import '../screens/settings_screen.dart';
 import '../screens/search_screen.dart';
 
 class AppRoutes {
+  // Route names
   static const String splash = '/';
   static const String onboarding = '/onboarding';
   static const String login = '/login';
@@ -54,8 +55,7 @@ class AppRoutes {
     switch (settings.name) {
       case doctorDetail:
         final args = settings.arguments as Map<String, dynamic>;
-        return _buildRoute(
-            DoctorDetailScreen(doctor: args['doctor']), settings);
+        return _buildRoute(DoctorDetailScreen(doctor: args['doctor']), settings);
       case appointmentBooking:
         final args = settings.arguments as Map<String, dynamic>;
         return _buildRoute(
@@ -73,8 +73,7 @@ class AppRoutes {
     }
   }
 
-  static MaterialPageRoute _buildRoute(
-      Widget page, RouteSettings routeSettings) {
+  static MaterialPageRoute _buildRoute(Widget page, RouteSettings routeSettings) {
     return MaterialPageRoute(
       builder: (_) => page,
       settings: routeSettings,
